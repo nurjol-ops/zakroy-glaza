@@ -1,0 +1,47 @@
+// Плёнка 1. Утро
+import { PI, DOOR, SWITCH, atDoor, tapeCard, wake, getUp, lieDown, lightsOut, lightsOn, knock, lamps, dressHome } from './common.js';
+import { explore } from './explore.js';
+const DAY = { air: .34, fridge: .3, clock: 1, drip: 1, storm: 0, dread: 0, inside: .5, blinks: 0 };
+
+/* управление объясняется по одному действию и только в первый раз */
+async function teach(g) { const p = g.player, x = p.x, z = p.z; await g.hint('move', () => Math.hypot(p.x - x, p.z - z) > 1.2, 20); await g.until(() => g.target || null); await g.hint('act', () => !g.target, 7); }
+async function morning(g) {
+  await tapeCard(g, 1); lamps(g, { kid: 0 }, { now: true }); g.stage.lights.star = 1; g.ambience.mood(DAY, 3); await wake(g, { slow: 1.2 }); await g.talk([['think', 'Звёздочки. Лида клеила, а я держала стул.'], ['wait', .8]]); g.player.seat(-PI / 2, .1, 1.1, .8); await g.player.glide({ pitch: -.42 }, 1.6); g.player.seat(-PI / 2, -.1, 1.1, .8); await g.say('think', 'Ноги упираются в спинку. Вчера не упирались.'); await getUp(g); lamps(g, { kid: 1 }, { speed: 18 }); g.sound.play('click', { bus: 'world', vol: .5 }); g.stage.lights.star = .4;
+  explore(g, 1); g.goal('Спросить у Лиды, как она', DOOR); teach(g).catch(() => {}); await g.use('knock', DOOR, 'Постучать'); await knock(g);
+  await g.talk([['door', 'Доброе утро, соня.'], ['self', 'Лид! Ты вставала?'], ['door', 'Неа. Голова как чугунная.'], ['self', 'Можно к тебе?'], ['door', 'Нельзя. Я заразная.'], ['wait', .3], ['think', 'Голос у неё как у меня, когда я простужусь.'], ['self', 'Ты вчера тоже была заразная.'], ['door', 'Вчера, сегодня и до пятницы.'], ['self', 'А мама где?'], ['door', 'На дежурстве. Метель, автобусы не ходят. Так что за старшую ты.']]);
+  const i = await g.ask(['Я справлюсь', 'А если я не хочу?']); await g.talk(i ? [['self', 'А если я не хочу за старшую?'], ['door', 'Никто не хочет, мелкая. Просто приходится.']] : [['self', 'Я справлюсь. Мне уже девять.'], ['door', 'Девять. Точно.']]); await g.say('door', 'Сделаешь мне чаю? В кружку с вишнями.');
+}
+async function tea(g) {
+  const m = g.marks, mug = g.props.mug; explore(g, 1); mug.visible = true; mug.position.set(...m.cup); g.goal('Сделать Лиде чай в кружке с вишнями', m.matches); await g.use('matches', m.matches, 'Взять спички'); g.sound.play('clink', { at: m.matches, vol: .3, rate: .7 }); g.stage.world.show('matches', false);
+  await g.use('gas', [m.kettle[0], 1.0, m.kettle[2]], 'Зажечь газ под чайником'); g.sound.play('match', { at: m.kettle, vol: .8 }); await g.wait(.9); g.sound.play('gas', { at: m.kettle, vol: .8 }); await g.wait(.45); g.props.gas.visible = true; const tune = g.sound.track('tune', { at: g.mark('player'), vol: .9, bus: 'world', near: 1.8 }); await g.wait(1.2); g.goal('Подождать, пока закипит'); g.guide = m.calendar;
+  await g.say('think', 'Опять эта мелодия. В одном месте всегда ошибаются.'); await g.use('calendar', m.calendar, 'Посмотреть, какое сегодня число', { cone: .85 }); await g.card({ img: 'calendar', name: 'Календарь: 22 ноября, день рождения Лиды' }); await g.talk([['think', 'Двадцать второе. У Лиды день рождения! Ей двадцать.'], ['think', 'Я приготовила ей сюрприз. Только не помню какой.']]);
+  g.goal('Снять чайник', [m.kettle[0], 1.0, m.kettle[2]]); const hiss = g.sound.play('whistle', { at: m.kettle, vol: .75 }), again = g.every(3.4, () => { g.sound.play('whistle', { at: m.kettle, vol: .75 }); if (g.eyes.shut) g.pulses.emit(...m.kettle, { reach: 4 }); }); await g.use('kettle', [m.kettle[0], 1.0, m.kettle[2]], 'Снять чайник'); again(); hiss.stop(.2); g.props.gas.visible = false; g.sound.play('click', { at: m.kettle, vol: .5 });
+  await g.use('cup', [m.cup[0], .92, m.cup[2]], 'Налить чай'); g.sound.play('pour', { at: m.cup, vol: .8 }); await g.wait(1.9); g.hold('mug'); g.sound.play('clink', { bus: 'music', vol: .35 }); g.goal('Отнести чай Лиде', DOOR);
+  await g.use('give', [0, .7, -3.9], 'Поставить под дверь', { r: 1.5, cone: .5 }); g.drop('mug', [.13, .003, -3.78], .5); g.sound.play('clink', { at: [.1, 0, -3.8], vol: .6 }); g.goal(''); g.guide = null; await g.wait(.5); tune.stop(4); atDoor(g).catch(() => {}); g.sound.play('knock1', { at: DOOR, vol: .7 }); await g.wait(.9);
+  await g.talk([['self', 'Чай. И с днём рождения, Лид.'], ['wait', 1.1], ['door', '…Спасибо, мелкая.'], ['self', 'Двадцать! Ты теперь древняя старуха.'], ['door', 'Пора на пенсию.'], ['self', 'У меня для тебя сюрприз есть.'], ['door', 'Какой?']]);
+  const i = await g.ask(['Забыла', 'Не скажу']); await g.talk(i ? [['self', 'Не скажу. Сама увидишь.'], ['wait', .8], ['door', 'Не надо. Не показывай. То есть… потом.']] : [['self', 'Забыла…'], ['wait', .8], ['door', 'Не вспоминай. Не надо. То есть… потом.']]);
+}
+async function rule(g) {
+  g.goal(''); if (g.player.z < -1.5) await atDoor(g); await g.talk([['door', 'Ась. Пока я болею, есть одно правило.'], ['self', 'Опять про варежки?'], ['door', 'Не закрывать глаза.'], ['self', 'Вообще?'], ['door', 'Вообще. Даже если страшно. Особенно если страшно.']]); const i = await g.ask(['А моргать?', 'А спать как?']); await g.talk(i ? [['self', 'А спать как?'], ['door', 'Смотри в потолок. Оно само.']] : [['self', 'А моргать?'], ['door', 'Моргай быстро.']]); await g.wait(1);
+  lightsOut(g); g.ambience.mood({ dread: .35 }, 3); await g.wait(1); await g.talk([['self', 'Лид… Свет погас.'], ['door', 'Выключатель в коридоре, у проёма в комнату. На ощупь. Только глаза не закрывай!']]); g.goal('Найти выключатель', SWITCH);
+  await g.until(t => t > 7 || null); await g.say('think', 'Ничего не видно. Что открыты глаза, что закрыты…'); g.sight = .7; g.hint('eye', () => g.eyes.shut, 30).catch(() => {}); await g.untilEyes(true); await g.wait(.5); g.say('think', 'Ой. Так видно. По звуку.').catch(() => {});
+  const close = Math.hypot(g.player.x - .3, g.player.z - 1.3) < 2; if (close) g.mom.still('mom_stand', 0, 3.75, 0); else g.mom.still('mom_stand', .32, 1.32, PI / 2); g.mom.sing(.75); await g.until(t => t > 3 || null); await g.say('think', 'Там кто-то стоит.'); await g.say('mama', '…поспи, доченька… поспи…'); g.mom.walkTo(...(close ? [-2.6, 2.4] : [-2.4, -2.7]), .8).then(ok => { if (ok) g.mom.leave(1.4); }).catch(() => {}); await g.wait(1.6);
+  await g.use('switch', SWITCH, 'Включить свет', { eyes: 'shut', r: 1.2, cone: .6 }); lightsOn(g); g.mom.leave(.3); g.guide = null; g.goal(''); g.ambience.mood({ dread: 0 }, 2); if (g.eyes.shut) await g.untilEyes(false); g.sight = 0; await g.wait(.6);
+  g.goal('Вернуться к Лидиной двери', DOOR); await g.until(() => (g.player.z < -2.2 && Math.abs(g.player.x) < .9) || null); g.goal(''); g.guide = null; await atDoor(g); await g.say('door', 'Закрывала?'); const k = await g.ask(['Нет', 'Да. Случайно']); await g.talk(k ? [['self', 'Да. Случайно. Там темно было…'], ['door', 'Я же просила.']] : [['self', 'Нет.'], ['door', 'Ась.'], ['self', '…Закрывала.']]);
+  await g.talk([['self', 'Там женщина. Высокая. Она пела.'], ['door', 'Она тебя видела?'], ['self', 'Она стояла спиной.'], ['wait', .7], ['door', 'Она слепая, пока ты смотришь. Закроешь глаза, и найдёт.'], ['self', 'Кто она?'], ['door', 'Никто. Иди ложись. И смотри в потолок.']]);
+}
+/* веки тяжелеют; каждый раз, когда они падают, женщина ближе */
+const NEARER = [['mom_stand', -1.35, 2.45, -PI / 2, .3], ['mom_stand', -2.2, 2.75, -PI / 2 + .15, .45], ['mom_stand', -3.05, 3.0, -.5, .6], ['mom_lean', -3.55, 3.0, -.45, .8], ['mom_lean', -3.95, 3.12, -.28, .95]];
+async function bed(g) {
+  g.goal('Лечь и смотреть в потолок', [-3.4, .7, 3.7]); await lieDown(g); g.goal(''); g.guide = null; lamps(g, { kid: .22, hall: .5 }, { speed: 2 }); g.stage.lights.star = 1; g.freeEyes(false); g.ambience.mood({ dread: .25, clock: 1 }, 3); await g.wait(1); await g.say('think', 'Звёздочки. Одна, две, три…'); const said = ['Не спать.', 'Смотреть в потолок. Просто смотреть.', '…глазки закрывай… вот так…', '…тише, тише… я тут…'];
+  for (let i = 0; i < NEARER.length; i++) {
+    const [pose, x, z, turn, vol] = NEARER[i]; g.eyes.go(1, 2.1 - i * .22); await g.until(() => g.eyes.full || null); g.mom.still(pose, x, z, turn, { fade: 0 }).sing(vol); g.pulses.emit(x, 1.3, z, { color: [1.5, .62, .3], k: 1.3, reach: 3.2 }); if (i === NEARER.length - 1) break;
+    let left = 1 + i; const was = g.presses || 0; g.onHeavy = () => { left--; g.eyes.lid = Math.max(.55, 1 - .4 * (1 - left / (1 + i))); g.buzz(12); }; g.heavy = true; g.callEye = true; g.ui.setEye(true, true, true); await g.until(() => left <= 0 || null); g.heavy = false; g.presses = was + 1; g.callEye = false; g.ui.setEye(false, false, false); g.eyes.want = 1; g.eyes.go(0, .3); g.mom.gone(); await g.wait(.6); await g.say(i < 2 ? 'think' : 'mama', said[i]); await g.wait(.3);
+  }
+  await g.wait(1.6); await g.say('mama', '…спи, доченька. Спи.'); g.mom.sing(0); g.sound.play('cloth', { bus: 'music', vol: .5 }); await g.wait(1.2); g.black(1); g.mom.gone(); g.ambience.mood({ dread: 0, clock: 0, air: .1 }, 1); await g.wait(1.4);
+}
+export default {
+  tape: 'Плёнка 1', title: 'Утро',
+  async dress(g, scene) { dressHome(g, 1); g.eyes.jump(0); g.knowsMom = false; g.grown = false; g.ui.era(false); g.asyaName = 'Девочка'; if (scene) g.ambience.mood(DAY, 1); g.props.mug.visible = scene > 1; if (scene > 1) g.props.mug.position.set(.13, .003, -3.78); },
+  scenes: [{ run: morning }, { run: tea, cold: g => g.at(0, -3.1, PI) }, { run: rule, cold: g => g.at(0, -3.1, 0) }, { run: bed, cold: g => g.at(0, -2.6, PI) }]
+};

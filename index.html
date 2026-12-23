@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="ru" data-era="child">
+<head>
+<meta charset="utf-8">
+<title>Закрой глаза</title>
+<meta name="claude:search" content="Сюжетный психологический хоррор от первого лица для телефона, на русском языке. Девочка в занесённой снегом квартире, больная сестра за запертой дверью и одно правило: не закрывать глаза. С открытыми глазами видно тёплую комнату, с закрытыми слышно и видно то, что там на самом деле. Пролог и шесть глав, семь бумажных журавликов, четыре концовки. A first-person psychological horror story game for phones, in Russian.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0a0508">
+<link rel="stylesheet" href="vendor/fonts.css">
+<link rel="modulepreload" href="js/ambience.js">
+<link rel="modulepreload" href="js/assets.js">
+<link rel="modulepreload" href="js/atlas.js">
+<link rel="modulepreload" href="js/config.js">
+<link rel="modulepreload" href="js/core/codelock.js">
+<link rel="modulepreload" href="js/core/collide.js">
+<link rel="modulepreload" href="js/core/flow.js">
+<link rel="modulepreload" href="js/core/nav.js">
+<link rel="modulepreload" href="js/core/pace.js">
+<link rel="modulepreload" href="js/core/pick.js">
+<link rel="modulepreload" href="js/core/save.js">
+<link rel="modulepreload" href="js/core/speech.js">
+<link rel="modulepreload" href="js/core/turn.js">
+<link rel="modulepreload" href="js/cranes.js">
+<link rel="modulepreload" href="js/dress.js">
+<link rel="modulepreload" href="js/eyes.js">
+<link rel="modulepreload" href="js/game.js">
+<link rel="modulepreload" href="js/input.js">
+<link rel="modulepreload" href="js/main.js">
+<link rel="modulepreload" href="js/menu.js">
+<link rel="modulepreload" href="js/mom.js">
+<link rel="modulepreload" href="js/player.js">
+<link rel="modulepreload" href="js/pulses.js">
+<link rel="modulepreload" href="js/render/actors.js">
+<link rel="modulepreload" href="js/render/echo.js">
+<link rel="modulepreload" href="js/render/glsl.js">
+<link rel="modulepreload" href="js/render/layers.js">
+<link rel="modulepreload" href="js/render/lights.js">
+<link rel="modulepreload" href="js/render/mirror.js">
+<link rel="modulepreload" href="js/render/post.js">
+<link rel="modulepreload" href="js/render/road.js">
+<link rel="modulepreload" href="js/render/stage.js">
+<link rel="modulepreload" href="js/render/surface.js">
+<link rel="modulepreload" href="js/render/world.js">
+<link rel="modulepreload" href="js/render/yard.js">
+<link rel="modulepreload" href="js/screen.js">
+<link rel="modulepreload" href="js/sound.js">
+<link rel="modulepreload" href="js/story/car.js">
+<link rel="modulepreload" href="js/story/ch0.js">
+<link rel="modulepreload" href="js/story/ch1.js">
+<link rel="modulepreload" href="js/story/ch2.js">
+<link rel="modulepreload" href="js/story/ch3.js">
+<link rel="modulepreload" href="js/story/ch4.js">
+<link rel="modulepreload" href="js/story/ch5.js">
+<link rel="modulepreload" href="js/story/common.js">
+<link rel="modulepreload" href="js/story/explore.js">
+<link rel="modulepreload" href="js/story/fog.js">
+<link rel="modulepreload" href="js/story/index.js">
+<link rel="modulepreload" href="js/story/mirror.js">
+<link rel="modulepreload" href="js/story/she.js">
+<link rel="modulepreload" href="js/story/side.js">
+<link rel="modulepreload" href="js/ui.js">
+<link rel="stylesheet" href="css/tokens.css">
+<link rel="stylesheet" href="css/hud.css">
+<link rel="stylesheet" href="css/panels.css">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" href="icons/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Закрой глаза">
+</head>
+<body>
+<canvas id="view" aria-label="Сцена игры"></canvas>
+<div id="field"></div>
+<div id="stick" aria-hidden="true"><i id="knob"></i></div>
+
+<main id="hud">
+  <p id="goal" aria-live="polite"></p>
+  <p id="hint" role="status"></p>
+  <button id="pause" type="button" aria-label="Пауза"><i></i><i></i></button>
+  <div id="mark" aria-hidden="true"><i></i></div>
+  <div id="talk">
+    <div id="choice"></div>
+    <p id="caption" aria-live="polite"><b id="who"></b><span id="line"></span></p>
+  </div>
+  <button id="act" type="button" disabled><span id="actText"></span></button>
+  <button id="eye" type="button" aria-label="Закрыть глаза" aria-pressed="false" disabled>
+    <svg viewBox="0 0 64 64" aria-hidden="true"><g class="open"><path d="M6 33C15 19 24 14 32 14s17 5 26 19c-9 12-18 16-26 16S15 45 6 33Z"/><circle cx="32" cy="32" r="9"/><circle class="pupil" cx="32" cy="32" r="3.6"/></g><g class="closed"><path d="M6 30c9 12 18 16 26 16s17-4 26-16M14 40l-4 6M24 45l-2 7M40 45l2 7M50 40l4 6"/></g></svg>
+  </button>
+</main>
+
+<div id="tape" aria-live="polite"></div>
+
+<section id="card" class="over" role="dialog" aria-modal="true" aria-label="Записка" hidden><div class="sheet"><div id="cardBody"></div><button type="button" class="done" data-close>Убрать</button></div></section>
+
+<section id="lock" class="over" role="dialog" aria-modal="true" aria-label="Кодовый замок" hidden>
+  <div class="case"><div class="drums">
+    <div class="drum"><button type="button" data-by="1" aria-label="Первая цифра больше"></button><output>0</output><button type="button" data-by="-1" aria-label="Первая цифра меньше"></button></div>
+    <div class="drum"><button type="button" data-by="1" aria-label="Вторая цифра больше"></button><output>0</output><button type="button" data-by="-1" aria-label="Вторая цифра меньше"></button></div>
+    <div class="drum"><button type="button" data-by="1" aria-label="Третья цифра больше"></button><output>0</output><button type="button" data-by="-1" aria-label="Третья цифра меньше"></button></div>
+  </div><div class="row"><button type="button" class="done" id="lockTry">Открыть</button><button type="button" class="quiet" data-close>Отойти</button></div></div>
+</section>
+
+<section id="fogged" role="dialog" aria-modal="true" aria-label="Запотевшее зеркало" hidden><canvas id="fogCanvas"></canvas><p id="fogHint"></p></section>
+
+<section id="menu" hidden>
+  <h1 id="title" aria-label="Закрой глаза"></h1>
+  <nav id="menuList" aria-label="Меню"></nav>
+  <p class="note">В наушниках и в темноте. Телефон держите боком.</p>
+  <p class="note" id="install" hidden></p>
+</section>
+
+<section id="panel" class="over" role="dialog" aria-modal="true" aria-labelledby="panelTitle" hidden><div class="page"><header><h2 id="panelTitle"></h2><button type="button" class="quiet" id="panelBack">Назад</button></header><div id="panelBody"></div></div></section>
+
+<section id="end" hidden><h2 id="endTitle"></h2><p id="endText"></p><p id="endSmall"></p><button type="button" class="done" id="endGo">В меню</button></section>
+
+<section id="boot"><div class="lash" aria-hidden="true"><i id="bar"></i></div><p id="bootText" role="status">Просыпаемся…</p></section>
+<section id="fail" role="alert" hidden><h2>Не получилось</h2><p id="failText"></p><button type="button" class="done" id="failGo">Попробовать ещё раз</button></section>
+<noscript><p class="note">Игре нужен JavaScript.</p></noscript>
+
+<script src="js/guard.js"></script>
+<script src="vendor/three.min.js" integrity="sha512-dLxUelApnYxpLt6K2iomGngnHO83iUvZytA3YjDUCjT0HDOHKXnVYdf3hU4JjM8uEhxf9nD1/ey98U3t2vZ0qQ==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+<script type="module" src="js/main.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
