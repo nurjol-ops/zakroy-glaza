@@ -15,12 +15,13 @@ import { Pace } from '../core/pace.js';
 const THREE = window.THREE;
 const NO_TEXTURE = new Set(['plain', 'glass', 'mirror', 'tulle']), CRISP = new Set(['parquet', 'carpet', 'runner', 'decal', 'lino', 'tile', 'metlakh', 'wallHall', 'wallKid', 'wallLive']);
 const SIGN_RECT = [1408, 1152, 256, 128];       // дорожный знак «41» в атласе наклеек
+const BREATH = 60;                                // мс работы подряд при первом показе
 const SHARP = 780, SHARP_LITE = 540;                              // точек по короткой стороне: на телефоне больше не заметно, а кадр дорожает вдвое
 
 export class Stage {
   constructor(canvas, onProgress) {
     this.r = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, powerPreference: 'high-performance', stencil: false }); if (!this.r.capabilities.isWebGL2) throw new Error('Нужен WebGL 2: обновите браузер');
-    this.r.autoClear = true; this.r.setClearColor(0, 1); this.r.info.autoReset = false; this.loader = new Loader('data/', onProgress); this.scene = new THREE.Scene(); this.scene.autoUpdate = false; this.cam = new THREE.PerspectiveCamera(64, 1, .03, 60); this.cam.rotation.order = 'YXZ'; this.cam.layers.enable(0);
+    this.r.autoClear = true; this.r.setClearColor(0, 1); this.r.info.autoReset = false; this.loader = new Loader('data/', onProgress); this.loader.upload = t => this.r.initTexture(t); this.scene = new THREE.Scene(); this.scene.autoUpdate = false; this.cam = new THREE.PerspectiveCamera(64, 1, .03, 60); this.cam.rotation.order = 'YXZ'; this.cam.layers.enable(0);
     this.shared = { uTime: { value: 0 }, uHead: { value: new THREE.Vector4(0, 0, 0, 0) }, uHeadCol: { value: new THREE.Vector3(1.5, 1.25, .9) }, uCold: { value: 0 }, uGold: { value: 0 }, uNormK: { value: 1 }, uEnvOn: { value: 0 } };
     this.pulses = Array.from({ length: MAX_PULSES }, () => ({ p: new THREE.Vector4(), c: new THREE.Vector4() })); this.echo = echoUniforms({ uTime: this.shared.uTime, uPulse: { value: this.pulses.map(q => q.p) }, uPulseC: { value: this.pulses.map(q => q.c) }, uNear: { value: .5 }, uFade: { value: 1 } }); this.yard = yardUniforms({ uTime: this.shared.uTime, uHead: this.shared.uHead });
     this.mirrors = new Mirrors({ uTime: this.shared.uTime, uCold: this.shared.uCold }); this.post = new Post(this.r); this.envCam = new THREE.PerspectiveCamera(90, 1, .05, 30); this.envQueue = []; this.lid = 0; this.actorUniforms = Object.fromEntries(['tEnv', 'uEnvPos', 'uEnvLo', 'uEnvHi', 'uWinA', 'uWinB', 'uSnow', 'uG8', 'uG', 'uGlow'].map(k => [k, { value: null }])); this.warm = { value: null }; this.pace = new Pace(); this.onScale = () => {}; this.lite = false; this.actors = new THREE.Group(); this.scene.add(this.actors); this.mirrorLayers = [LAYER.open, LAYER.mirrorOnly];
@@ -52,10 +53,16 @@ export class Stage {
   /* если телефон не успевает, картинка становится чуть мельче, а не дёрганой */
   adapt(ms) { const k = this.pace.add(ms); if (k === null) return; this.resize(); this.onScale(k); }
   /* первый показ предмета на телефоне стоит долгой паузы, поэтому всё заранее рисуется в крошечную картинку */
-  preheat(root) {
+  preheat(root) { for (const part of this.heat(root)) void part; }
+  /* то же самое с передышками: телефон не замирает на несколько секунд, пока игра открывается */
+  async preheatGently(root, onPart = () => {}) { let last = performance.now(); for (const done of this.heat(root)) { onPart(done); if (performance.now() - last < BREATH) continue; await new Promise(ok => requestAnimationFrame(ok)); last = performance.now(); } }
+  /* рисует по одному материалу за шаг и отдаёт, какая доля готова */
+  *heat(root) {
     if (this.world) this.bindActors();
-    const rt = this.tiny || (this.tiny = new THREE.WebGLRenderTarget(16, 16)), was = [], cam = this.cam.clone(); cam.layers.enableAll(); root.traverse(o => { was.push([o, o.visible, o.frustumCulled, o.layers.mask]); o.visible = true; o.frustumCulled = false; if (o.isMesh || o.isLine) o.layers.enable(LAYER.open); });
-    const alone = new THREE.Scene(), home = root.parent; alone.autoUpdate = false; root.updateMatrixWorld(true); alone.add(root); this.r.setRenderTarget(rt); this.r.render(alone, cam); this.r.setRenderTarget(null); if (home) home.add(root); else alone.remove(root); for (const [o, v, f, m] of was) { o.visible = v; o.frustumCulled = f; o.layers.mask = m; }
+    const rt = this.tiny || (this.tiny = new THREE.WebGLRenderTarget(16, 16)), was = [], cam = this.cam.clone(), alone = new THREE.Scene(), home = root.parent; cam.layers.enableAll(); root.traverse(o => { was.push([o, o.visible, o.frustumCulled, o.layers.mask]); o.visible = true; o.frustumCulled = false; if (o.isMesh || o.isLine) o.layers.enable(LAYER.open); });
+    const seen = was.filter(([o]) => o.isMesh || o.isLine).map(([o]) => [o, o.layers.mask]), kinds = [...new Set(seen.map(([o]) => o.material))]; alone.autoUpdate = false; root.updateMatrixWorld(true); alone.add(root);
+    try { for (const [i, kind] of kinds.entries()) { for (const [o, mask] of seen) o.layers.mask = o.material === kind ? mask : 0; this.r.setRenderTarget(rt); this.r.render(alone, cam); this.r.setRenderTarget(null); yield (i + 1) / kinds.length; } }
+    finally { if (home) home.add(root); else alone.remove(root); for (const [o, v, f, m] of was) { o.visible = v; o.frustumCulled = f; o.layers.mask = m; } }
   }
   nearBath(p) { return this.world.room === 'bath' || (this.world.room === 'hall' && p.x < .4 && p.z > -.6 && p.z < 1.4 && this.world.shown('mirror_bath')); }
   frame(dt, { ms = 0 } = {}) {
